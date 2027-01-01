@@ -1,0 +1,24 @@
+{
+  "id": "/?portal=admin",
+  "name": "Administrator",
+  "short_name": "Administrator",
+  "start_url": "/?portal=admin",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f6fa",
+  "theme_color": "#3855ed",
+  "icons": [
+    {
+      "src": "/sbs-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/sbs-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
