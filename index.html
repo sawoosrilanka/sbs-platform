@@ -490,6 +490,18 @@ function sbs481IconCode(){
  let stored='';try{if(id)stored=localStorage.getItem('sbs481-short:'+id)||''}catch{}
  return sbs481Short(stored||p.get('short')||sbs481Initials(p.get('company')||((!p.has('business')||hint?.id===id)?hint?.name:'')||''))
 }
+// Use installation branding for the visible sign-in and loading marks, too.
+function sbs485PortalVisual(name,explicitShort='',businessId=''){
+ const p=new URLSearchParams(location.search),kind=p.get('portal'),role=['employee','admin'].includes(kind);
+ const hint=role?(kind==='employee'?window.sbs480EmployeeHint:window.sbs477AdminHint):null;
+ const linkId=p.get('business')||'',target=businessId||linkId||hint?.id||'';
+ const matches=role&&(!businessId||businessId===(linkId||hint?.id)||(!linkId&&!hint?.id));
+ const known=v=>{const text=String(v||'').trim();return text&&!['business','employee','administrator','employee portal','administrator portal'].includes(text.toLowerCase())?text:''};
+ let cached='';try{if(target)cached=localStorage.getItem('sbs481-short:'+target)||''}catch{}
+ const full=known(name)||(matches?(known(p.get('company'))||known(hint?.name)): '');
+ const code=sbs481Short(explicitShort||cached||(matches?p.get('short'):'')||sbs481Initials(full));
+ return {mark:code||'HR',name:full||code||String(name||'Business')};
+}
 let sbs484InstallName='';
 function sbs481InstallIcon(code,kind){
  if(!['employee','admin'].includes(kind))return;
@@ -686,8 +698,8 @@ body>main:not([inert]):not([hidden])>footer{margin-top:auto!important;margin-bot
  if(admin){try{name=(localStorage.getItem('sbs476_admin_name_'+p.get('business'))||(!p.has('business')?window.sbs477AdminHint?.name:null)||name).trim().slice(0,120)||'Business'}catch{}document.title=sbs484PortalTitle(name,'admin')||name+' | Administrator portal'}
  const el=document.createElement('div');el.id='portalIntro';el.className='employee-intro';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.dataset.kind='business';el.dataset.appearance=document.documentElement.getAttribute('data-sbs-appearance')||'light';
  el.innerHTML='<div class="portal-intro-inner"><div class="portal-mark" aria-hidden="true"></div><h2></h2><p hidden></p><div class="portal-loading-track" aria-hidden="true"><span></span></div></div><div class="portal-intro-credit"><span>Sawoo Business Solutions © 2027</span><span>Sawan Kulasinghe</span></div>';
- el.querySelector('.portal-mark').textContent=name.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase().slice(0,3)||'B';el.querySelector('h2').textContent=name;
- if(admin){el.classList.add('sbs476-admin-intro');el.querySelector('h2').textContent='Administrator';const desc=el.querySelector('p');desc.hidden=false;desc.textContent=name==='Business'?'':name;desc.hidden=!desc.textContent;}
+ const displayBrand=sbs485PortalVisual(name);el.querySelector('.portal-mark').textContent=displayBrand.mark;el.querySelector('h2').textContent=displayBrand.name;
+ if(admin){el.classList.add('sbs476-admin-intro');el.querySelector('h2').textContent='Administrator';const desc=el.querySelector('p');desc.hidden=false;desc.textContent=displayBrand.name==='Business'?'':displayBrand.name;desc.hidden=!desc.textContent;}
  try{const a=localStorage.getItem('sbs_intro_brand_'+(p.get('business')||(admin?window.sbs477AdminHint?.id||'':window.sbs480EmployeeHint?.id||'')));if(/^#[0-9a-f]{6}$/i.test(a||'')){el.style.setProperty('--portal-intro-accent',a);const c=[1,3,5].map(i=>parseInt(a.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);el.style.setProperty('--portal-intro-mark-text',c[0]*.2126+c[1]*.7152+c[2]*.0722>.179?'#111214':'#fff')}}catch{}
  document.body.append(el);
  })()</script><aside inert class="sbs415-platform-nav"><div class="brand">SAWOO.</div><small>Business Solutions</small><nav class="nav sbs-pill-nav" id="nav" aria-label="SBS navigation"></nav></aside><main inert><header class="top row"><div><div class="brand mobilebrand">SAWOO.</div><strong class="desktop-title">Platform Administration</strong><div><small>Super Admin workspace</small></div></div><div class="topright"><button id="notifications" hidden aria-label="Notifications"></button><button id="theme" aria-label="Toggle theme"></button><button type="button" class="avatar sbs422-avatar" id="avatar" aria-label="SBS profile and settings">SK</button></div></header><div id="content"></div><footer class="notice"><span>Sawoo Business Solutions © 2027</span><span>Sawan Kulasinghe</span></footer></main><dialog id="dialog"></dialog><input id="importFile" type="file" accept="application/json" hidden><section id="ownerGate" inert aria-hidden="true" style="position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--bg);padding:24px"><form id="ownerLogin" style="width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:28px"><div class="brand">SAWOO.</div><small>Business Solutions</small><h1 style="margin-top:24px">Sign in to SBS</h1><label>Email<input name="email" type="email" autocomplete="username" required placeholder="name@example.com"></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button type="submit" class="full" disabled>Sign in</button><p id="ownerError" role="alert" style="color:#f87171;white-space:pre-wrap"></p><small>Secure business, administrator and employee login · V4.5.1 PORTAL</small></form></section><style>#ownerGate[hidden]{display:none!important}</style><style>footer.notice>span{display:block;line-height:1.3}footer.notice>span+span{margin-top:2px}
@@ -1284,7 +1296,7 @@ let sbs414IconName;function portalIcon(name,short){
  if(sbs414IconName===code){document.title=sbs484InstallName||document.title;return;}
  sbs481InstallIcon(code,portalKind);sbs414IconName=code;
 }
-function portalBrand(form){if(!portalBranded)return;const gate=$('ownerGate');gate.classList.add('portal-branded');form.innerHTML='<div class="portal-mark" aria-hidden="true"></div><div class="brand" id="portalName"></div><span class="portal-label"></span><h1 style="margin:25px 0 0">Welcome back</h1><p class="portal-description">Sign in to your '+(portalKind==='employee'?'employee':'administrator')+' workspace.</p><label>Email<input name="email" type="email" autocomplete="username" required placeholder="name@example.com"></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button type="submit" class="full" disabled>Sign in</button><p id="ownerError" role="alert" style="color:#f87171;white-space:pre-wrap"></p><small>Stay signed in on this device. Sign out when using a shared device.</small>';form.querySelector('.portal-mark').textContent=portalInitials(portalName);form.querySelector('#portalName').textContent=portalName;form.querySelector('.portal-label').textContent=portalLabel;document.title=sbs484PortalTitle(portalName,portalKind)||portalName+' | '+portalLabel;portalIcon(portalName)}
+function portalBrand(form){if(!portalBranded)return;const gate=$('ownerGate');gate.classList.add('portal-branded');form.innerHTML='<div class="portal-mark" aria-hidden="true"></div><div class="brand" id="portalName"></div><span class="portal-label"></span><h1 style="margin:25px 0 0">Welcome back</h1><p class="portal-description">Sign in to your '+(portalKind==='employee'?'employee':'administrator')+' workspace.</p><label>Email<input name="email" type="email" autocomplete="username" required placeholder="name@example.com"></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button type="submit" class="full" disabled>Sign in</button><p id="ownerError" role="alert" style="color:#f87171;white-space:pre-wrap"></p><small>Stay signed in on this device. Sign out when using a shared device.</small>';const displayBrand=sbs485PortalVisual(portalName);form.querySelector('.portal-mark').textContent=displayBrand.mark;form.querySelector('#portalName').textContent=displayBrand.name;form.querySelector('.portal-label').textContent=portalLabel;document.title=sbs484PortalTitle(portalName,portalKind)||portalName+' | '+portalLabel;portalIcon(portalName)}
 
 let sbsEmployeeIntroReady=null;
 function sbs422Intro(show,name,brand,platform=false,fade=true,mode,businessId){
@@ -1318,11 +1330,12 @@ function sbs422Intro(show,name,brand,platform=false,fade=true,mode,businessId){
  if(!platform&&!['light','dark'].includes(mode)){try{mode=localStorage.getItem('sbs422_intro_theme_'+(businessId||workspaceId||portalBusiness))}catch{}}
  if(!['light','dark'].includes(mode))mode=document.body.classList.contains('light')?'light':'dark';
  el.dataset.appearance=mode;
- el.querySelector('.portal-mark').textContent=platform?'SBS':String((workspaceData?.id===(businessId||workspaceId||portalBusiness)?workspaceData.short:null)||state.businesses.find(x=>x.id===(businessId||workspaceId||portalBusiness))?.short||portalInitials(name)).slice(0,30);
- el.querySelector('h2').textContent=platform?'SBS':name||'Business';
+ const brandId=businessId||workspaceId||portalBusiness;const directoryBusiness=state.businesses.find(x=>x.id===brandId);const resolvedBusiness=workspaceData&&workspaceData.id===brandId?workspaceData:directoryBusiness;const displayBrand=sbs485PortalVisual(resolvedBusiness?.name||name,resolvedBusiness?.short||'',brandId);
+ el.querySelector('.portal-mark').textContent=platform?'SBS':displayBrand.mark;
+ el.querySelector('h2').textContent=platform?'SBS':displayBrand.name;
  const adminIntro=!platform&&!v11Platform&&((portalBranded&&portalKind==='admin')||(!portalBranded&&sbs416AdminIntro&&(v11Access?.memberships||[]).some(m=>m.role==='admin'&&m.business_id===(businessId||workspaceId||v11Access?.memberships?.[0]?.business_id))));
  el.classList.toggle('sbs476-admin-intro',adminIntro);
- const desc=el.querySelector('p');desc.hidden=!platform&&!adminIntro;desc.textContent=platform?'Business Solutions':adminIntro?(name==='Business'?'':name||''):'';
+ const desc=el.querySelector('p');desc.hidden=!platform&&!adminIntro;desc.textContent=platform?'Business Solutions':adminIntro?(displayBrand.name==='Business'?'':displayBrand.name):'';
  if(adminIntro){el.querySelector('h2').textContent='Administrator';desc.hidden=!desc.textContent;}
  el.hidden=false;
  if(restart){const track=el.querySelector('.portal-loading-track');track.replaceChildren(document.createElement('span'));}
