@@ -490,25 +490,34 @@ function sbs481IconCode(){
  let stored='';try{if(id)stored=localStorage.getItem('sbs481-short:'+id)||''}catch{}
  return sbs481Short(stored||p.get('short')||sbs481Initials(p.get('company')||((!p.has('business')||hint?.id===id)?hint?.name:'')||''))
 }
+let sbs484InstallName='';
 function sbs481InstallIcon(code,kind){
  if(!['employee','admin'].includes(kind))return;
  const short=sbs481Short(code);if(!short)return;
  const title=short+(kind==='admin'?' Admin':'');
- for(const key of ['apple-mobile-web-app-title','application-name']){const meta=document.querySelector('meta[name="'+key+'"]')||document.createElement('meta');meta.name=key;meta.content=title;if(!meta.isConnected)document.head.append(meta)}
- const params=new URLSearchParams({short,role:kind});
+ sbs484InstallName=title;document.title=title;
+ for(const key of ['apple-mobile-web-app-title','application-name']){let metas=[...document.querySelectorAll('meta[name="'+key+'"]')];const meta=metas.shift()||document.createElement('meta');meta.name=key;meta.content=title;if(!meta.isConnected)document.head.append(meta);for(const extra of metas)extra.remove()}
+ const params=new URLSearchParams({short,role:kind,v:'2'});
  const manifest=document.querySelector('link[rel="manifest"]');
  const href='/portal-branding/manifest.webmanifest?'+params.toString();
  if(manifest&&manifest.getAttribute('href')!==href)manifest.href=href;
- const icon='/portal-branding/icon.png?'+new URLSearchParams({short,size:'192'}).toString();
- for(const rel of ['icon','apple-touch-icon']){const l=document.querySelector('link[rel="'+rel+'"]')||document.createElement('link');l.rel=rel;l.href=icon;l.setAttribute('sizes','192x192');if(!l.isConnected)document.head.append(l)}
+ const icon='/portal-branding/icon.png?'+new URLSearchParams({short,size:'192',v:'2'}).toString();
+ for(const rel of ['icon','apple-touch-icon']){let links=[...document.querySelectorAll('link[rel="'+rel+'"]')];const l=links.shift()||document.createElement('link');l.rel=rel;l.href=icon;l.setAttribute('sizes','192x192');if(!l.isConnected)document.head.append(l);for(const extra of links)extra.remove()}
+}
+function sbs484PortalTitle(name,kind){
+ const code=sbs481IconCode()||(!['Business','Employee','Administrator'].includes(name)?sbs481Initials(name):'');
+ return sbs484InstallName||(code?code+(kind==='admin'?' Admin':''):'');
 }
 (function sbs477ManifestLink(){
  const p=new URLSearchParams(location.search),b=p.get('business');
  const admin=p.get('portal')==='admin'&&(!p.has('business')||/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b||''));
  const employee=p.get('portal')==='employee'&&(!p.has('business')||/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b||''));
- const link=document.createElement('link');link.rel='manifest';link.href=admin?'/admin-manifest.webmanifest':employee?'/employee-manifest.webmanifest':'/manifest.webmanifest';document.head.append(link);
- if(employee){const title=document.createElement('meta');title.name='apple-mobile-web-app-title';title.content='Employee';document.head.append(title);const app=document.createElement('meta');app.name='application-name';app.content='Employee';document.head.append(app);document.title='Employee'}
- if(admin||employee)sbs481InstallIcon(sbs481IconCode(),admin?'admin':'employee');
+ const code=admin||employee?sbs481IconCode():'';
+ const link=document.querySelector('link[rel="manifest"]')||document.createElement('link');link.rel='manifest';
+ link.href=code?'/portal-branding/manifest.webmanifest?'+new URLSearchParams({short:code,role:admin?'admin':'employee',v:'2'}):admin?'/admin-manifest.webmanifest':employee?'/employee-manifest.webmanifest':'/manifest.webmanifest';
+ if(!link.isConnected)document.head.append(link);
+ if(code)sbs481InstallIcon(code,admin?'admin':'employee');
+ else if(admin||employee){const label=admin?'Administrator':'Employee';document.title=label;for(const key of ['apple-mobile-web-app-title','application-name']){const meta=document.querySelector('meta[name="'+key+'"]')||document.createElement('meta');meta.name=key;meta.content=label;if(!meta.isConnected)document.head.append(meta)}}
  if(!document.querySelector('link[rel="apple-touch-icon"]')){const icon=document.createElement('link');icon.rel='apple-touch-icon';icon.href='/sbs-icon-192.png';document.head.append(icon)}
 })()
 </script><script>window.SBS_CONFIG = Object.freeze({supabaseUrl:"https://msyixulefxlbjczvgzbc.supabase.co",publishableKey:"sb_publishable_gibTQwgSNoAMi9Bs8PDD3Q_aBJ4Dmk3"});</script><script src="/push-config.js"></script><style>/* SBS Accounts-inspired shared V4 design system — existing behavior retained. */
@@ -673,8 +682,8 @@ body>main:not([inert]):not([hidden])>footer{margin-top:auto!important;margin-bot
 </style></head><body class="light"><script>document.body.classList.toggle('light',document.documentElement.getAttribute('data-sbs-appearance')==='light')</script><script>(function(){
  if(!document.documentElement.classList.contains('v39-initial-employee'))return;
  const p=new URLSearchParams(location.search),admin=p.get('portal')==='admin';let name=(p.get('company')||'Business').trim().slice(0,120)||'Business';
- if(!admin){try{name=(localStorage.getItem('sbs480_employee_name_'+p.get('business'))||(!p.has('business')?window.sbs480EmployeeHint?.name:null)||name).trim().slice(0,120)||'Employee'}catch{}if(name==='Business')name='Employee';document.title=name+' | Employee portal'}
- if(admin){try{name=(localStorage.getItem('sbs476_admin_name_'+p.get('business'))||(!p.has('business')?window.sbs477AdminHint?.name:null)||name).trim().slice(0,120)||'Business'}catch{}document.title=name+' | Administrator portal'}
+ if(!admin){try{name=(localStorage.getItem('sbs480_employee_name_'+p.get('business'))||(!p.has('business')?window.sbs480EmployeeHint?.name:null)||name).trim().slice(0,120)||'Employee'}catch{}if(name==='Business')name='Employee';document.title=sbs484PortalTitle(name,'employee')||name+' | Employee portal'}
+ if(admin){try{name=(localStorage.getItem('sbs476_admin_name_'+p.get('business'))||(!p.has('business')?window.sbs477AdminHint?.name:null)||name).trim().slice(0,120)||'Business'}catch{}document.title=sbs484PortalTitle(name,'admin')||name+' | Administrator portal'}
  const el=document.createElement('div');el.id='portalIntro';el.className='employee-intro';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.dataset.kind='business';el.dataset.appearance=document.documentElement.getAttribute('data-sbs-appearance')||'light';
  el.innerHTML='<div class="portal-intro-inner"><div class="portal-mark" aria-hidden="true"></div><h2></h2><p hidden></p><div class="portal-loading-track" aria-hidden="true"><span></span></div></div><div class="portal-intro-credit"><span>Sawoo Business Solutions © 2027</span><span>Sawan Kulasinghe</span></div>';
  el.querySelector('.portal-mark').textContent=name.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase().slice(0,3)||'B';el.querySelector('h2').textContent=name;
@@ -1271,11 +1280,11 @@ if(portalBranded&&portalKind==='employee'){try{portalName=(localStorage.getItem(
 const portalLabel=portalKind==='employee'?'Employee portal':'Administrator portal';
 const portalInitials=n=>Array.from(n.trim().split(/\s+/).slice(0,2),x=>x[0]||'').join('').toUpperCase().slice(0,3)||'B';
 let sbs414IconName;function portalIcon(name,short){
- const code=sbs481Short(short||sbs481IconCode()||portalInitials(name));if(!code)return;
- if(sbs414IconName===code)return;
+ const code=sbs481Short(short||sbs481IconCode()||(!['Business','Employee','Administrator'].includes(name)?portalInitials(name):''));if(!code)return;
+ if(sbs414IconName===code){document.title=sbs484InstallName||document.title;return;}
  sbs481InstallIcon(code,portalKind);sbs414IconName=code;
 }
-function portalBrand(form){if(!portalBranded)return;const gate=$('ownerGate');gate.classList.add('portal-branded');form.innerHTML='<div class="portal-mark" aria-hidden="true"></div><div class="brand" id="portalName"></div><span class="portal-label"></span><h1 style="margin:25px 0 0">Welcome back</h1><p class="portal-description">Sign in to your '+(portalKind==='employee'?'employee':'administrator')+' workspace.</p><label>Email<input name="email" type="email" autocomplete="username" required placeholder="name@example.com"></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button type="submit" class="full" disabled>Sign in</button><p id="ownerError" role="alert" style="color:#f87171;white-space:pre-wrap"></p><small>Stay signed in on this device. Sign out when using a shared device.</small>';form.querySelector('.portal-mark').textContent=portalInitials(portalName);form.querySelector('#portalName').textContent=portalName;form.querySelector('.portal-label').textContent=portalLabel;document.title=portalName+' | '+portalLabel;portalIcon(portalName)}
+function portalBrand(form){if(!portalBranded)return;const gate=$('ownerGate');gate.classList.add('portal-branded');form.innerHTML='<div class="portal-mark" aria-hidden="true"></div><div class="brand" id="portalName"></div><span class="portal-label"></span><h1 style="margin:25px 0 0">Welcome back</h1><p class="portal-description">Sign in to your '+(portalKind==='employee'?'employee':'administrator')+' workspace.</p><label>Email<input name="email" type="email" autocomplete="username" required placeholder="name@example.com"></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button type="submit" class="full" disabled>Sign in</button><p id="ownerError" role="alert" style="color:#f87171;white-space:pre-wrap"></p><small>Stay signed in on this device. Sign out when using a shared device.</small>';form.querySelector('.portal-mark').textContent=portalInitials(portalName);form.querySelector('#portalName').textContent=portalName;form.querySelector('.portal-label').textContent=portalLabel;document.title=sbs484PortalTitle(portalName,portalKind)||portalName+' | '+portalLabel;portalIcon(portalName)}
 
 let sbsEmployeeIntroReady=null;
 function sbs422Intro(show,name,brand,platform=false,fade=true,mode,businessId){
@@ -1331,9 +1340,9 @@ function portalIntro(show,name=portalName,brand,fade=false){
 }
 function sbs477AdminMemberships(access){return (access?.memberships||[]).filter(m=>['admin','company_super_admin'].includes(m.role))}
 function portalMembership(access){if(sbs477GenericAdmin)return sbs477AdminMemberships(access)[0];if(sbs480GenericEmployee)return sbs480EmployeeMemberships(access)[0];return (access.memberships||[]).find(m=>m.business_id===portalBusiness&&(portalKind==='employee'?m.role==='employee':['admin','company_super_admin'].includes(m.role)))}
-function sbs477RememberAdmin(member){if(!member||!['admin','company_super_admin'].includes(member.role))return;portalName=member.name||'Business';window.sbs477AdminHint={id:member.business_id,name:portalName};try{localStorage.setItem('sbs477-admin-last',JSON.stringify(window.sbs477AdminHint));localStorage.setItem('sbs476_admin_name_'+member.business_id,portalName)}catch{}document.title=portalName+' | '+portalLabel;portalIcon(portalName)}
+function sbs477RememberAdmin(member){if(!member||!['admin','company_super_admin'].includes(member.role))return;portalName=member.name||'Business';window.sbs477AdminHint={id:member.business_id,name:portalName};try{localStorage.setItem('sbs477-admin-last',JSON.stringify(window.sbs477AdminHint));localStorage.setItem('sbs476_admin_name_'+member.business_id,portalName)}catch{}document.title=sbs484PortalTitle(portalName,portalKind)||portalName+' | '+portalLabel;portalIcon(portalName)}
 function sbs480EmployeeMemberships(access){return (access?.memberships||[]).filter(m=>m.role==='employee')}
-function sbs480RememberEmployee(member){if(!member||member.role!=='employee')return;portalName=member.name||'Employee';window.sbs480EmployeeHint={id:member.business_id,name:portalName};try{localStorage.setItem('sbs480-employee-last',JSON.stringify(window.sbs480EmployeeHint));localStorage.setItem('sbs480_employee_name_'+member.business_id,portalName)}catch{}document.title=portalName+' | '+portalLabel;portalIcon(portalName)}
+function sbs480RememberEmployee(member){if(!member||member.role!=='employee')return;portalName=member.name||'Employee';window.sbs480EmployeeHint={id:member.business_id,name:portalName};try{localStorage.setItem('sbs480-employee-last',JSON.stringify(window.sbs480EmployeeHint));localStorage.setItem('sbs480_employee_name_'+member.business_id,portalName)}catch{}document.title=sbs484PortalTitle(portalName,portalKind)||portalName+' | '+portalLabel;portalIcon(portalName)}
 function firstPassword(){const memberships=v11Access?.memberships||[],min=(!v11Access?.owner&&memberships.length&&memberships.every(m=>m.role==='employee'))?8:12;return new Promise(resolve=>{const d=document.createElement('dialog');d.innerHTML='<form method="dialog"><h2>Set your own password</h2><p class="muted">For your security, replace the temporary password before entering the workspace.</p><label>New password<input name="next" type="password" minlength="'+min+'" maxlength="72" autocomplete="new-password" required></label><label>Confirm password<input name="confirm" type="password" minlength="'+min+'" maxlength="72" autocomplete="new-password" required></label><p role="alert" style="color:#f87171"></p><div class="row"><button type="button">Cancel</button><button type="submit">Continue</button></div></form>';document.body.append(d);let done=false;const finish=v=>{if(done)return;done=true;d.close();d.remove();resolve(v)};d.querySelector('button[type=button]').onclick=()=>finish(null);d.addEventListener('cancel',e=>{e.preventDefault();finish(null)});d.querySelector('form').onsubmit=e=>{e.preventDefault();let f=e.currentTarget;if(f.elements.next.value!==f.elements.confirm.value){f.querySelector('[role=alert]').textContent='Passwords do not match.';return}finish(f.elements.next.value)};d.showModal()})}
 async function enterPortal(access,gate,form){
  if(access.must_change)throw Error('Change your temporary password before entering the workspace.');
@@ -1342,7 +1351,7 @@ async function enterPortal(access,gate,form){
  if(portalBranded){const member=portalMembership(access);if(!member)throw Error('This account does not have access to this business portal. Use the correct login link.');
  if(sbs477GenericAdmin){memberships=sbs477AdminMemberships(access);const remembered=memberships.find(m=>m.business_id===window.sbs477AdminHint?.id);if(remembered)memberships=[remembered];if(memberships.length===1)sbs477RememberAdmin(memberships[0]);}
  else if(sbs480GenericEmployee){memberships=sbs480EmployeeMemberships(access);const remembered=memberships.find(m=>m.business_id===window.sbs480EmployeeHint?.id);if(remembered)memberships=[remembered];if(memberships.length===1)sbs480RememberEmployee(memberships[0]);}
- else{portalName=member.name;if(portalKind==='admin')sbs477RememberAdmin(member);else if(portalKind==='employee')sbs480RememberEmployee(member);document.title=portalName+' | '+portalLabel;portalIcon(portalName);memberships=[member]}}
+ else{portalName=member.name;if(portalKind==='admin')sbs477RememberAdmin(member);else if(portalKind==='employee')sbs480RememberEmployee(member);document.title=sbs484PortalTitle(portalName,portalKind)||portalName+' | '+portalLabel;portalIcon(portalName);memberships=[member]}}
 
  authorized=true;window.sbs422SnowSync?.();try{state.theme=localStorage.getItem('sbs_owner_theme')==='dark'?'dark':'light'}catch{}
  if(v11Platform){sbs412PlatformLoading(true);let info=await rpc('check');state.owner=info.name;await Promise.all([sbs421RefreshAccent(),sbs422LoadPhoto()]);try{const p=sessionStorage.getItem('sbs39-platform-page');if(['Overview','Businesses','Archived','Settings','Profile'].includes(p))page=p}catch{}await reloadDirectory();gate.hidden=true;sbs417SetPlatformShell(false);try{let id=sessionStorage.getItem('sbs39-workspace');if(state.businesses.some(b=>b.id===id&&b.status==='Active'))await workspace(id)}catch{}return}
