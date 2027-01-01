@@ -1,0 +1,8 @@
+# Keep Workers source and runtime configuration out of the public assets bundle.
+/worker.mjs
+/portal-branding.mjs
+/wrangler.jsonc
+/FONT-NOTICE.txt
+/.git/
+/.github/
+/.assetsignore

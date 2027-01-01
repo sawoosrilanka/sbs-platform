@@ -1,0 +1,11 @@
+{
+  "name": "hr",
+  "main": "./worker.mjs",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/portal-branding/*"]
+  }
+}
